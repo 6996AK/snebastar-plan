@@ -1134,7 +1134,7 @@ const pathActClosed=a=>pairedGames(a).every(closed);
 const plannedIds=()=>[...new Set(ACTS.filter(a=>!a.side).flatMap(pairedGames))];
 const mainNextAct=()=>ACTS.find(a=>!a.side&&a.g.some(i=>st(i)==='play'))||ACTS.find(a=>!a.side&&a.g.some(i=>!closed(i)));
 const mainNextGame=()=>{const a=mainNextAct();return a?(a.g.find(i=>st(i)==='play')||a.g.find(i=>!closed(i))):null;};
-function strictPlan(main,route,groups,records,extraKey="",extraId="",canUse=()=>true){
+function strictPlan(main,route,groups,records,extraKey=null,extraId="",canUse=()=>true){
   const active=i=>records[i]?.s==="play",closedState=i=>["done","drop"].includes(records[i]?.s);
   const groupOf=i=>groups.find(g=>g.g.includes(i))?.key||"";
   const allSeries=[...new Set(groups.flatMap(g=>g.g))],unique=[...new Set([...main,...allSeries])];
@@ -1157,7 +1157,7 @@ function strictPlan(main,route,groups,records,extraKey="",extraId="",canUse=()=>
     const group=groups.find(g=>g.key===extraKey);
     if(group)extra=push(group.g.find(seriesEligible));
   }
-  return {keep,add,overflow:existing.filter(i=>!keep.includes(i)),extraId:extra||"",extraKey:extraKey||groupOf(extra)};
+  return {keep,add,overflow:existing.filter(i=>!keep.includes(i)),extraId:extra||"",extraKey:extraKey===null?groupOf(extra):extraKey};
 }
 const managedIds=()=>[...new Set([...ACTS.filter(a=>!a.side).flatMap(a=>a.g),...seriesList().flatMap(a=>a.g)])];
 const activeManaged=()=>managedIds().filter(i=>st(i)==="play");
@@ -1165,10 +1165,10 @@ const extraSeriesGroup=()=>seriesList().find(a=>a.key===layout.strictExtraSeries
 function syncStrictQueue(){
   if(!dataReady||readOnly||STEAM_FILE!=="steam.json")return;
   const main=ACTS.filter(a=>!a.side).flatMap(a=>a.g),series=pathSeriesQueue(),groups=seriesList();
-  const result=strictPlan(main,series,groups,state,layout.strictExtraSeries||"",layout.strictExtraGame||"",i=>!!GAMES[i]&&owned(i));
+  const result=strictPlan(main,series,groups,state,layout.strictExtraSeries??null,layout.strictExtraGame||"",i=>!!GAMES[i]&&owned(i));
   for(const id of result.overflow){const before=st(id);state[id]=Object.assign({},rec(id),{s:null,t:Date.now()});persist(id);logTransition(id,before,null);}
   for(const id of result.add){const before=st(id);state[id]=Object.assign({},rec(id),{s:"play",t:Date.now()});persist(id);logTransition(id,before,"play");}
-  if((layout.strictExtraGame||"")!==result.extraId||(layout.strictExtraSeries||"")!==result.extraKey){layout.strictExtraGame=result.extraId;layout.strictExtraSeries=result.extraKey;persistActs();}
+  if((layout.strictExtraGame||"")!==result.extraId||layout.strictExtraSeries!==result.extraKey){layout.strictExtraGame=result.extraId;layout.strictExtraSeries=result.extraKey;persistActs();}
   if(result.add.length&&(!cxSel||closed(cxSel)||!result.keep.includes(cxSel)))cxSel=result.add[0];
 }
 function extraSeriesControls(){
