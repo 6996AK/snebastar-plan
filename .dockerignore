@@ -1,0 +1,8 @@
+.git
+server/.env
+server/runtime
+steam-achievements
+steam-achievements-test
+steam.json
+steam-test.json
+**/__pycache__
