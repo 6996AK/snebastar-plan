@@ -3,9 +3,8 @@
 </style></head><body>
 <title>План прохождения SnebaStar</title>
 <meta name="robots" content="noindex,nofollow">
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Oswald:wght@500;600;700&family=Unbounded:wght@500;600;700&family=Manrope:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap">
+<link rel="manifest" href="/manifest.webmanifest">
+<meta name="theme-color" content="#090e1a">
 <style>
 /* Concept: a night-time game launcher. A blurred backdrop of the current game sits behind glass panels; every act is a film chapter tinted by its own poster; covers are generated cinematic posters. Single dark theme by design. */
 :root{
@@ -482,7 +481,7 @@ button:disabled{opacity:.45;cursor:default}
   <section id="cx-stats" hidden><button type="button" class="btn profile-back" data-tab="trophies">‹ Профиль</button><div class="cx-sec-h"><h2>Статистика</h2></div><section class="rating-section"><h3>Игровое время по месяцам</h3><div id="monthly-play"></div></section><section class="rating-section"><details><summary>Игровая хронология</summary><div id="game-timeline"></div></details></section></section>
   <section id="cx-transfer" hidden><button type="button" class="btn profile-back" data-tab="trophies">‹ Профиль</button><div class="cx-sec-h"><h2>Статус и перенос</h2></div>
     <div class="viewbar"><button class="btn share-btn" id="share-btn" type="button" aria-expanded="false" aria-controls="share">Статус и перенос</button></div>
-<div class="share" id="share" hidden><textarea id="share-text" rows="6" readonly aria-label="Статус для Telegram"></textarea><div class="buy-row"><button class="btn" id="share-copy" type="button">Скопировать</button><span class="small" id="share-note" aria-live="polite">Вставь текст в чат.</span></div><details class="xfer"><summary>Перенос отметок</summary><p class="small">Вставь код переноса и нажми «Загрузить». Отметки из кода добавятся к текущим. Кнопка «Показать мой код» даёт резервную копию.</p><textarea id="xfer-text" rows="4" aria-label="Код переноса" autocomplete="off" spellcheck="false"></textarea><div class="buy-row"><button class="btn" id="xfer-load" type="button">Загрузить</button><button class="btn" id="xfer-show" type="button">Показать мой код</button><span class="small" id="xfer-note" aria-live="polite"></span></div></details></div>
+<div class="share" id="share" hidden><textarea id="share-text" rows="6" readonly aria-label="Статус для Telegram"></textarea><div class="buy-row"><button class="btn" id="share-copy" type="button">Скопировать</button><span class="small" id="share-note" aria-live="polite">Вставь текст в чат.</span></div><details class="xfer"><summary>Перенос отметок</summary><p class="small">Вставь код переноса и нажми «Загрузить». Отметки из кода добавятся к текущим. Кнопка «Показать мой код» даёт резервную копию.</p><textarea id="xfer-text" rows="4" aria-label="Код переноса" autocomplete="off" spellcheck="false"></textarea><div class="buy-row"><button class="btn" id="xfer-load" type="button">Загрузить</button><button class="btn" id="xfer-show" type="button">Показать мой код</button><a class="btn" href="/backup" target="_blank" rel="noopener">Полная копия сервера</a><a class="btn" href="/logout">Выход</a><span class="small" id="xfer-note" aria-live="polite"></span></div></details></div>
 </section>
   <section id="cx-awards" hidden><button type="button" class="btn profile-back" data-tab="trophies">‹ Профиль</button><div class="cx-sec-h"><h2>Трофеи</h2></div>
     <div class="panel" style="margin-top:14px"><div class="tro-sum" id="cx-tro-sum"></div></div>
@@ -1321,8 +1320,8 @@ Object.assign(steamIdMap, STEAM_APP);
 Object.keys(ALL_GAMES).forEach(id=>{if(/^s\d+$/.test(id))steamIdMap[id]=Number(id.slice(1));});
 const steamAppId=id=>steamIdMap[id]||(/^s\d+$/.test(id)?Number(id.slice(1)):null);
 let steamData=null, steamCatalogReady=false, steamBusy=false;
-const STEAM_RAW='https://raw.githubusercontent.com/6996ak/snebastar-plan/main/';
-const STEAM_FILE = new URLSearchParams(location.search).has("steamtest") ? "steam-test.json" : "steam.json";
+const STEAM_RAW='/steam-data/';
+const STEAM_FILE = "steam.json";
 const HOOK_SKIP = ["pragmata","doom2016","doom-tda"];
 const hookLimit = id => {const h=ALL_GAMES[id]?.h;if(["rdr2","ds","kcd2","crimson"].includes(id))return 360;if(["witcher3","kcd","e33"].includes(id)||h>=30)return 300;if(h!=null&&h<=6)return 120;return 180;};
 let steamPlay = null, hookOk = [];
@@ -1740,9 +1739,7 @@ function persistMeta(){
   const prev = pending.__meta || Promise.resolve();
   pending.__meta = prev.then(() => cloudCall("setItem", "meta", JSON.stringify({base: meta.base, log: (meta.log || []).slice(), prev: meta.prev || null}))).catch(onWriteError);
 }
-function onWriteError(){
-  setNote("Отметка не сохранилась в Telegram. Попробуй нажать ещё раз чуть позже."); notice("Отметка не сохранилась: нет связи.");
-}
+function onWriteError(){ serverFail(Error("write failed")); }
 function recordPurchase(id){ meta = {base: doneCount(), log: (Array.isArray(meta.log) ? meta.log : []).concat(today()), prev: id ? {id: id, base: meta.base || 0} : null}; persistMeta(); }
 
 function statusText(){
@@ -1833,7 +1830,7 @@ function applyPath41Status(){
 }
 function applyPath46Status(){const changed=[];if(st("s307690")!=="done"){state.s307690=Object.assign({},rec("s307690"),{s:"done",t:Date.now()});changed.push("s307690");}for(const id of ["crimson","s108710"]){if(st(id)==="play"){state[id]=Object.assign({},rec(id),{s:null,t:Date.now()});changed.push(id);}}return changed;}
 function applyGta3Completed(){if(st("gta3")==="done")return false;state.gta3=Object.assign({},rec("gta3"),{s:"done",t:Date.now()});return true;}
-loadLocal(); if(STEAM_FILE==="steam.json"&&!layout.path46Status){applyPath46Status();layout.path46Status=true;saveLocal();} if(STEAM_FILE==="steam.json"&&!layout.path43Gta){applyGta3Completed();layout.path43Gta=true;} if(!layout.path42Purchases){recentPurchases=cleanRecentPurchases([476600,2124490,311210,202970,...recentPurchases]);layout.path42Purchases=true;} if(!layout.path41Status){applyPath41Status();layout.path41Status=true;} readOnly=missingSteamGames()||STEAM_FILE!=="steam.json"; applyCustomActs(); if (layoutMoved && !readOnly) { layoutMoved = false; saveLocal(); } bootArt();
+loadLocal(); if(STEAM_FILE==="steam.json"&&!layout.path46Status){applyPath46Status();layout.path46Status=true;saveLocal();} if(STEAM_FILE==="steam.json"&&!layout.path43Gta){applyGta3Completed();layout.path43Gta=true;} if(!layout.path42Purchases){recentPurchases=cleanRecentPurchases([476600,2124490,311210,202970,...recentPurchases]);layout.path42Purchases=true;} if(!layout.path41Status){applyPath41Status();layout.path41Status=true;} readOnly=true; applyCustomActs(); if (layoutMoved && !readOnly) { layoutMoved = false; saveLocal(); } bootArt();
 async function loadCloud(){
   const keys = (await cloudCall("getKeys")).filter(k => k === "meta" || k === "acts" || k === "layout" || k === "recent_purchases_v1" || k === "path42_purchases" || k === "path43_gta" || k === "path46_status" || k.startsWith("p_") || k.startsWith("rating_") || k.startsWith("history_"));
   if (!keys.length) return;
@@ -1880,37 +1877,78 @@ async function applySteam(data){
     const before=st(i); state[i] = {s: "done", b: GAMES[i].buy ? true : rec(i).b, t: Number(data.finished[i]) * 1000 || Date.now()};
     marked.push(i); persist(i); logTransition(i,before,"done",state[i].t);
   });
+  await Promise.all(Object.values(pending));if(serverBroken)return;
   const next = JSON.stringify(seen.concat(fresh));
   try { if (cloud) await cloudCall("setItem", "steam", next); else localStorage.setItem("plan-steam-seen", next); } catch (e) {}
   if (marked.length){ render(); notice("Пройдено: " + marked.map(i => GAMES[i].ct || GAMES[i].t).join(", "), "Достижение в Steam"); }
 }
-async function connectTelegram(){
-  const tg = window.Telegram && window.Telegram.WebApp;
-  if (!tg || !tg.initData) { dataReady = true; render(); return; }
-  tg.ready(); tg.expand();
-  if (tg.isVersionAtLeast("6.1")) { tg.setHeaderColor("#090e1a"); tg.setBackgroundColor("#090e1a"); }
-  if (tg.isVersionAtLeast("7.7")) tg.disableVerticalSwipes();
-  if (!tg.isVersionAtLeast("6.9")) { dataReady = true; render(); setNote("Telegram устарел: отметки сохраняются только на этом устройстве. Обнови приложение."); return; }
-  cloud = tg.CloudStorage;
-  readOnly = true; render();
-  try { await loadCloud(); setNote("Отметки сохраняются в Telegram, их видно на всех твоих устройствах."); }
-  catch (e) { cloudFailed = true; setNote("Не удалось загрузить отметки из Telegram. Закрой и открой приложение."); notice("Не удалось загрузить отметки."); }
-  const missingDynamic=missingSteamGames();
-  readOnly = missingDynamic || cloudFailed || STEAM_FILE!=="steam.json"; if(missingDynamic)setNote('Часть библиотеки Steam недоступна. Отметки защищены; обнови данные Steam.'); achPrev = null; dataReady = true; render(); renderAch();
+
+/* Private server storage: exact legacy CloudStorage contract, one revision for all keys. */
+let serverRevision=-1, serverItems={}, serverTail=Promise.resolve(), serverBroken=false, serverBusy=0, serverCheck=false, lastSteamPoll=Date.now();
+function serverFail(error){
+  if(serverBroken)return;
+  serverBroken=true; cloudFailed=true; readOnly=true;
+  setNote("Сохранение остановлено: другая вкладка изменила данные или пропала связь. Скопируй код переноса до обновления.");
+  notice("Запись остановлена. Сохрани код переноса, затем обнови страницу.","Защита прогресса");
+  render();
 }
-(() => {
-  const sdk = document.createElement("script");
-  const fail = () => { if (!dataReady && !cloud) {dataReady = true; render();} };
-  sdk.src = "https://telegram.org/js/telegram-web-app.js";
-  const initialSteam=fetchSteamData();
-  sdk.onload = async () => {const data=await initialSteam;readOnly=missingSteamGames()||STEAM_FILE!=="steam.json";applyCustomActs();await connectTelegram();await applySteam(data);};
-  sdk.onerror = async () => { fail();const data=await initialSteam;readOnly=missingSteamGames()||STEAM_FILE!=="steam.json";await applySteam(data); };
-  document.head.appendChild(sdk);
-})();
+async function serverRequest(path,options={}){
+  const res=await fetch(path,{credentials:"same-origin",cache:"no-store",...options,headers:{"X-SnebaStar":"1",...(options.headers||{})}});
+  if(!res.ok)throw Error("HTTP "+res.status);
+  return res.json();
+}
+function serverQueue(fn,cb){
+  serverBusy++;
+  const job=serverTail.then(()=>{if(serverBroken)throw Error("storage stopped");return fn();});
+  serverTail=job.catch(()=>{});
+  job.then(v=>cb(null,v),e=>{cb(e);serverFail(e);}).finally(()=>serverBusy--);
+}
+function serverCloud(){
+  const write=(key,value,cb)=>serverQueue(async()=>{
+    const r=await serverRequest("/api/storage",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({revision:serverRevision,key,value})});
+    serverRevision=r.revision;
+    if(value===null)delete serverItems[key];else serverItems[key]=value;
+    return true;
+  },cb);
+  return {
+    getKeys:cb=>serverQueue(()=>Object.keys(serverItems),cb),
+    getItems:(keys,cb)=>serverQueue(()=>Object.fromEntries(keys.map(k=>[k,serverItems[k]||""])),cb),
+    getItem:(key,cb)=>serverQueue(()=>serverItems[key]||"",cb),
+    setItem:(key,value,cb)=>write(key,value,cb),
+    removeItem:(key,cb)=>write(key,null,cb)
+  };
+}
+async function startServer(){
+  readOnly=true;
+  try{
+    const snapshot=await serverRequest("/api/storage");
+    if(!snapshot.initialized){location.replace("/migration");return;}
+    serverRevision=snapshot.revision;serverItems=snapshot.items;cloud=serverCloud();
+    const data=await fetchSteamData();
+    if(!data)throw Error("Steam snapshot unavailable");
+    await loadCloud();
+    if(serverBroken)throw Error("storage stopped");
+    readOnly=missingSteamGames();dataReady=true;achPrev=null;render();
+    setNote(readOnly?"Часть библиотеки недоступна. Запись отключена.":"Данные сохраняются на сервере и доступны на всех устройствах.");
+    await applySteam(data);renderAch();
+  }catch(e){dataReady=true;serverFail(e);}
+}
+async function checkServerRevision(){
+  if(!dataReady||serverBroken||serverBusy||serverCheck||document.hidden||document.querySelector("dialog[open]"))return;
+  serverCheck=true;
+  try{const r=await serverRequest("/api/revision");if(serverBusy)return;if(r.revision!==serverRevision){location.reload();return;}
+    if(Date.now()-lastSteamPoll>=300000&&!steamBusy){lastSteamPoll=Date.now();steamBusy=true;try{const data=await fetchSteamData();if(data)await applySteam(data);}finally{steamBusy=false;}}
+  }catch(e){/* An idle check must not overwrite progress or stop a pending write. */}
+  finally{serverCheck=false;}
+}
+document.addEventListener("visibilitychange",()=>{if(!document.hidden)checkServerRevision();});
+window.addEventListener("focus",checkServerRevision);
+setInterval(checkServerRevision,30000);
+startServer();
 
 async function refreshSteam(){
   if(steamBusy)return;steamBusy=true;const b=document.getElementById('steam-refresh');b.disabled=true;b.textContent='Обновляем…';
-  try{const data=await fetchSteamData();if(!data){notice('Не удалось получить данные Steam. Старые данные сохранены.');return;}if(readOnly&&cloud&&!cloudFailed&&STEAM_FILE==="steam.json"){await loadCloud();}readOnly=missingSteamGames()||cloudFailed||STEAM_FILE!=="steam.json";await applySteam(data);notice('Загружен последний снимок Steam. Серверная синхронизация выполняется автоматически.');}finally{steamBusy=false;b.disabled=false;b.textContent='↻ Загрузить данные Steam';}
+  try{const data=await fetchSteamData();if(!data){notice('Не удалось получить данные Steam. Старые данные сохранены.');return;}if(serverBroken){notice("Сначала сохрани резервную копию и обнови страницу.");return;}if(readOnly&&cloud&&!cloudFailed&&STEAM_FILE==="steam.json"){await loadCloud();}readOnly=missingSteamGames()||cloudFailed||STEAM_FILE!=="steam.json";await applySteam(data);notice('Загружен последний снимок Steam. Серверная синхронизация выполняется автоматически.');}finally{steamBusy=false;b.disabled=false;b.textContent='↻ Загрузить данные Steam';}
 }
 /* ---------- transfer code ---------- */
 function exportCode(){
