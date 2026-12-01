@@ -482,7 +482,7 @@ button:disabled{opacity:.45;cursor:default}
   <section id="cx-stats" hidden><button type="button" class="btn profile-back" data-tab="trophies">‹ Профиль</button><div class="cx-sec-h"><h2>Статистика</h2></div><section class="rating-section"><h3>Игровое время по месяцам</h3><div id="monthly-play"></div></section><section class="rating-section"><details><summary>Игровая хронология</summary><div id="game-timeline"></div></details></section></section>
   <section id="cx-transfer" hidden><button type="button" class="btn profile-back" data-tab="trophies">‹ Профиль</button><div class="cx-sec-h"><h2>Статус и перенос</h2></div>
     <div class="viewbar"><button class="btn share-btn" id="share-btn" type="button" aria-expanded="false" aria-controls="share">Статус и перенос</button></div>
-<div class="share" id="share" hidden><textarea id="share-text" rows="6" readonly aria-label="Статус для Telegram"></textarea><div class="buy-row"><button class="btn" id="share-copy" type="button">Скопировать</button><span class="small" id="share-note" aria-live="polite">Вставь текст в чат.</span></div><details class="xfer"><summary>Перенос отметок</summary><p class="small">Вставь код переноса и нажми «Загрузить». Отметки из кода добавятся к текущим. Кнопка «Показать мой код» даёт резервную копию.</p><textarea id="xfer-text" rows="4" aria-label="Код переноса" autocomplete="off" spellcheck="false"></textarea><div class="buy-row"><button class="btn" id="xfer-load" type="button">Загрузить</button><button class="btn" id="xfer-show" type="button">Показать мой код</button><span class="small" id="xfer-note" aria-live="polite"></span></div></details></div>
+<div class="share" id="share" hidden><textarea id="share-text" rows="6" readonly aria-label="Статус для Telegram"></textarea><div class="buy-row"><button class="btn" id="share-copy" type="button">Скопировать</button><span class="small" id="share-note" aria-live="polite">Вставь текст в чат.</span></div><details class="xfer"><summary>Перенос отметок</summary><p class="small">Вставь код переноса и нажми «Загрузить». Отметки из кода добавятся к текущим. Кнопка «Показать мой код» даёт резервную копию.</p><textarea id="xfer-text" rows="4" aria-label="Код переноса" autocomplete="off" spellcheck="false"></textarea><div class="buy-row"><button class="btn" id="xfer-load" type="button">Загрузить</button><button class="btn" id="xfer-show" type="button">Показать мой код</button><button class="btn" id="xfer-server-backup" type="button">Полная копия для сервера</button><span class="small" id="xfer-note" aria-live="polite"></span></div></details></div>
 </section>
   <section id="cx-awards" hidden><button type="button" class="btn profile-back" data-tab="trophies">‹ Профиль</button><div class="cx-sec-h"><h2>Трофеи</h2></div>
     <div class="panel" style="margin-top:14px"><div class="tro-sum" id="cx-tro-sum"></div></div>
@@ -1941,6 +1941,26 @@ document.getElementById("xfer-load").addEventListener("click", () => {
 document.getElementById("xfer-show").addEventListener("click", () => {
   const ta = document.getElementById("xfer-text"); ta.value = exportCode(); ta.focus(); ta.select();
   document.getElementById("xfer-note").textContent = "Это твой код, скопируй и сохрани его.";
+});
+
+document.getElementById("xfer-server-backup").addEventListener("click", async () => {
+  const b=document.getElementById("xfer-server-backup"), ta=document.getElementById("xfer-text"), note=document.getElementById("xfer-note");
+  if(!cloud||readOnly||!dataReady||cloudFailed){note.textContent="Открой актуальную версию внутри Telegram: нужна полная облачная копия.";return;}
+  b.disabled=true;
+  try{
+    await Promise.all(Object.values(pending));
+    const keyPattern=/^(?:meta|acts|layout|steam|hook|recent_purchases_v1|path[0-9]+_[a-z0-9_]+|(?:p_|rating_|history_)[a-zA-Z0-9_-]{1,100})$/;
+    const keys=(await cloudCall("getKeys")).filter(k=>keyPattern.test(k)).sort(),items={};
+    for(let i=0;i<keys.length;i+=20)Object.assign(items,await cloudCall("getItems",keys.slice(i,i+20)));
+    const after=(await cloudCall("getKeys")).filter(k=>keyPattern.test(k)).sort();
+    if(JSON.stringify(keys)!==JSON.stringify(after))throw Error("Cloud changed");
+    const verify={};for(let i=0;i<keys.length;i+=20)Object.assign(verify,await cloudCall("getItems",keys.slice(i,i+20)));
+    if(keys.some(k=>items[k]!==verify[k]))throw Error("Cloud changed");
+    if(!keys.some(k=>k.startsWith("p_"))||keys.some(k=>typeof items[k]!=="string"||!items[k]))throw Error("Incomplete cloud data");
+    ta.value=JSON.stringify({format:"snebastar-cloud-v1",items});ta.focus();ta.select();
+    note.textContent="Полная копия: "+keys.length+" записей. Скопируй JSON целиком и сохрани отдельно. Ничего не удалено.";
+  }catch(e){note.textContent="Не удалось получить полную копию. Закрой приложение на других устройствах, обнови и повтори.";}
+  finally{b.disabled=false;}
 });
 </script>
 
